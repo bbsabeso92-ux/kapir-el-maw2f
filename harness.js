@@ -1,0 +1,13 @@
+const vm=require('vm'),fs=require('fs');
+module.exports=function run(test,opts={}){
+const P=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+let ctx;const node=()=>{const n={connect(){return n},disconnect(){},start(){const f=n.onended;if(f)ctx.setTimeout(f)},stop(){},frequency:P(),gain:P(),pan:P(),Q:P(),playbackRate:P(),type:'',buffer:null,loop:false};return n};
+class AC{constructor(){this.state='running';this.sampleRate=44100;this.currentTime=0;this.destination={}}createGain(){return node()}createOscillator(){return node()}createBuffer(c,l){return{getChannelData:()=>new Float32Array(l)}}createBufferSource(){return node()}createBiquadFilter(){return node()}createStereoPanner(){return node()}decodeAudioData(b,ok){ok({duration:12})}suspend(){}resume(){}}
+const els={};const stub=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='dataset'?{}:stub(),apply:()=>stub(),set:()=>true});
+for(const id of['#dlg','#phone','#pause'])els[id]={hidden:true,innerHTML:'',style:{}};if(opts.screen)els['#screen']={innerHTML:'',style:{},appendChild(){},offsetWidth:0,classList:{},className:''};const store=opts.store||{};let timers=[];
+ctx={document:{querySelector:s=>els[s]||(els[s]=Object.assign(stub(),{})),addEventListener:()=>{},createElement:()=>({style:{},remove(){}}),hidden:false,body:null,createTreeWalker:()=>({nextNode:()=>null})},localStorage:{getItem:k=>store[k]===undefined?null:store[k],setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>delete store[k]},console,Math,JSON,Object,Array,Set,Map,Uint8Array,Float32Array,Date,Number,String,RegExp,Error,parseInt,parseFloat,isNaN,setTimeout:f=>{try{f()}catch(e){console.log('TIMER ERR',e.message)}},setInterval:(f)=>{timers.push(f);return timers.length},clearInterval(){},clearTimeout(){},AudioContext:AC,addEventListener(){},btoa:x=>Buffer.from(x,'binary').toString('base64'),atob:x=>Buffer.from(x,'base64').toString('binary'),unescape,escape,encodeURIComponent,decodeURIComponent,performance:{now:()=>Date.now()},SpeechSynthesisUtterance:function(t){this.text=t},speechSynthesis:{getVoices:()=>[{lang:'ar-EG'}],cancel(){},speak(){}}};
+ctx.window=ctx;ctx.require=require;ctx.store=store;ctx.timers=timers;vm.createContext(ctx);
+const html=fs.readFileSync('index.html','utf8');const order=[...html.matchAll(/src="(src\/[^"]+)"/g)].map(m=>m[1]);
+const src=order.filter(n=>!(opts.noData&&n.endsWith('audioData.js'))).map(n=>fs.readFileSync(n,'utf8')).join('\n');
+const pre=`const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m)};`;
+vm.runInContext(src+'\n'+pre+test,ctx);return ctx};
